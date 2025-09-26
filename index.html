@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ferret Graphics Prototyping</title>
+    
+    <!-- Three.js and dependencies -->
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://unpkg.com/three@0.158.0/build/three.module.js",
+            "three/addons/": "https://unpkg.com/three@0.158.0/examples/jsm/"
+        }
+    }
+    </script>
+    
+    <!-- Styles -->
+    <link rel="stylesheet" href="css/base.css">
+    <link rel="stylesheet" href="css/ui/ui-main.css">
+</head>
+<body>
+    <div id="app-container">
+        <!-- Main 3D viewport -->
+        <div id="viewport-container">
+            <canvas id="viewport"></canvas>
+            <div id="viewport-overlay">
+                <div id="fps-counter">FPS: <span id="fps-value">0</span></div>
+            </div>
+        </div>
+        
+        <!-- Control panel -->
+        <div id="control-panel">
+            <div class="panel-header">
+                <h2>Ferret Graphics Prototyping</h2>
+                <button id="toggle-panel" class="btn-icon">⌄</button>
+            </div>
+            
+            <div class="panel-content">
+                <!-- Animation Controls -->
+                <div class="control-section">
+                    <h3>Animation</h3>
+                    <div class="control-group">
+                        <label for="animation-select">Animation:</label>
+                        <select id="animation-select">
+                            <option value="idle">Idle</option>
+                            <option value="walk">Walk</option>
+                            <option value="run">Run</option>
+                            <option value="jump">Jump</option>
+                        </select>
+                    </div>
+                    <div class="control-group">
+                        <label for="animation-speed">Speed:</label>
+                        <input type="range" id="animation-speed" min="0" max="2" step="0.1" value="1">
+                        <span id="speed-value">1.0x</span>
+                    </div>
+                    <div class="control-group">
+                        <button id="play-pause" class="btn-primary">Play</button>
+                        <button id="reset-animation" class="btn-secondary">Reset</button>
+                    </div>
+                </div>
+                
+                <!-- Camera Controls -->
+                <div class="control-section">
+                    <h3>Camera</h3>
+                    <div class="control-group">
+                        <label for="camera-preset">Preset:</label>
+                        <select id="camera-preset">
+                            <option value="front">Front View</option>
+                            <option value="side">Side View</option>
+                            <option value="back">Back View</option>
+                            <option value="top">Top View</option>
+                            <option value="free">Free Camera</option>
+                        </select>
+                    </div>
+                    <div class="control-group">
+                        <label for="camera-distance">Distance:</label>
+                        <input type="range" id="camera-distance" min="2" max="20" step="0.5" value="5">
+                        <span id="distance-value">5.0</span>
+                    </div>
+                </div>
+                
+                <!-- Rendering Options -->
+                <div class="control-section">
+                    <h3>Rendering</h3>
+                    <div class="control-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="wireframe-toggle">
+                            Wireframe
+                        </label>
+                    </div>
+                    <div class="control-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="skeleton-toggle">
+                            Show Skeleton
+                        </label>
+                    </div>
+                    <div class="control-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="ground-toggle" checked>
+                            Show Ground
+                        </label>
+                    </div>
+                    <div class="control-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="shadows-toggle" checked>
+                            Shadows
+                        </label>
+                    </div>
+                </div>
+                
+                <!-- Lighting Controls -->
+                <div class="control-section">
+                    <h3>Lighting</h3>
+                    <div class="control-group">
+                        <label for="light-intensity">Intensity:</label>
+                        <input type="range" id="light-intensity" min="0" max="2" step="0.1" value="1">
+                        <span id="intensity-value">1.0</span>
+                    </div>
+                    <div class="control-group">
+                        <label for="light-color">Color:</label>
+                        <input type="color" id="light-color" value="#ffffff">
+                    </div>
+                </div>
+                
+                <!-- Debug Info -->
+                <div class="control-section">
+                    <h3>Debug Info</h3>
+                    <div id="debug-info">
+                        <div>Triangles: <span id="triangle-count">0</span></div>
+                        <div>Draw Calls: <span id="draw-calls">0</span></div>
+                        <div>Textures: <span id="texture-count">0</span></div>
+                        <div>Animation Frame: <span id="animation-frame">0</span></div>
+                    </div>
+                </div>
+                
+                <!-- Export/Import -->
+                <div class="control-section">
+                    <h3>Data</h3>
+                    <div class="control-group">
+                        <button id="export-config" class="btn-secondary">Export Config</button>
+                        <button id="import-config" class="btn-secondary">Import Config</button>
+                    </div>
+                    <div class="control-group">
+                        <button id="reset-all" class="btn-danger">Reset All</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Status bar -->
+        <div id="status-bar">
+            <span id="status-text">Ready</span>
+            <span id="loading-indicator" class="hidden">Loading...</span>
+        </div>
+    </div>
+    
+    <!-- Main application -->
+    <script type="module" src="js/index.js"></script>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js/v8c78df7c7c0f484497ecbca7046644da1771523124516" integrity="sha512-8DS7rgIrAmghBFwoOTujcf6D9rXvH8xm8JQ1Ja01h9QX8EzXldiszufYa4IFfKdLUKTTrnSFXLDkUEOTrZQ8Qg==" data-cf-beacon='{"version":"2024.11.0","token":"4c6229722a6346bc8eb5cb0e5eae5d41","server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
+</body>
+</html>
+

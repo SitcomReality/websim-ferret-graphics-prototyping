@@ -37,7 +37,7 @@
             </div>
             
             <div class="panel-content">
-                <!-- Animation Controls -->
+                <!-- Physics Controls -->
                 <div class="control-section">
                     <h3>Physics</h3>
                     <div class="control-group">
@@ -85,26 +85,6 @@
                     </div>
                 </div>
                 
-                <!-- Camera Controls -->
-                <div class="control-section">
-                    <h3>Camera</h3>
-                    <div class="control-group">
-                        <label for="camera-preset">Preset:</label>
-                        <select id="camera-preset">
-                            <option value="front">Front View</option>
-                            <option value="side">Side View</option>
-                            <option value="back">Back View</option>
-                            <option value="top">Top View</option>
-                            <option value="free">Free Camera</option>
-                        </select>
-                    </div>
-                    <div class="control-group">
-                        <label for="camera-distance">Distance:</label>
-                        <input type="range" id="camera-distance" min="2" max="20" step="0.5" value="5">
-                        <span id="distance-value">5.0</span>
-                    </div>
-                </div>
-                
                 <!-- Rendering Options -->
                 <div class="control-section">
                     <h3>Rendering</h3>
@@ -140,35 +120,6 @@
                         <label for="opacity-slider">Opacity:</label>
                         <input type="range" id="opacity-slider" min="0" max="1" step="0.1" value="1">
                         <span id="opacity-value">1.0</span>
-                    </div>
-                </div>
-                
-                <!-- Background -->
-                <div class="control-section">
-                    <h3>Background</h3>
-                    <div class="control-group">
-                        <label for="bg-color">Color:</label>
-                        <input type="color" id="bg-color" value="#222222">
-                    </div>
-                    <div class="control-group">
-                        <label for="grid-toggle">
-                            <input type="checkbox" id="grid-toggle" checked>
-                            Show Grid
-                        </label>
-                    </div>
-                </div>
-                
-                <!-- Lighting Controls -->
-                <div class="control-section">
-                    <h3>Lighting</h3>
-                    <div class="control-group">
-                        <label for="light-intensity">Intensity:</label>
-                        <input type="range" id="light-intensity" min="0" max="2" step="0.1" value="1">
-                        <span id="intensity-value">1.0</span>
-                    </div>
-                    <div class="control-group">
-                        <label for="light-color">Color:</label>
-                        <input type="color" id="light-color" value="#ffffff">
                     </div>
                 </div>
                 

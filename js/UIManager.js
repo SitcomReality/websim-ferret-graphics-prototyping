@@ -19,19 +19,19 @@ export class UIManager {
         
         document.getElementById('flip-toggle').addEventListener('change', (e) => {
             this.app.config.flipHorizontal = e.target.checked;
-            this.app.ferret.setFlip(this.app.config.flipHorizontal);
+            if (this.app.ferret) this.app.ferret.setFlip(this.app.config.flipHorizontal);
         });
         
         document.getElementById('scale-slider').addEventListener('input', (e) => {
             this.app.config.scale = parseFloat(e.target.value);
             document.getElementById('scale-value').textContent = e.target.value + 'x';
-            this.app.ferret.setScale(this.app.config.scale);
+            if (this.app.ferret) this.app.ferret.setScale(this.app.config.scale);
         });
         
         document.getElementById('opacity-slider').addEventListener('input', (e) => {
             this.app.config.opacity = parseFloat(e.target.value);
             document.getElementById('opacity-value').textContent = e.target.value;
-            this.app.ferret.setOpacity(this.app.config.opacity);
+            if (this.app.ferret) this.app.ferret.setOpacity(this.app.config.opacity);
         });
         
         // document.getElementById('bg-color').addEventListener('change', (e) => {

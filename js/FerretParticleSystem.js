@@ -32,7 +32,14 @@ export class FerretParticleSystem {
         this.createParticles();
         this.createConstraints();
         this.createLegs();
+        // create a container group so the whole ferret can be moved as a single world object
+        this.group = new THREE.Group();
         this.createVisuals();
+        this.group.add(this.bodyLine);
+        this.legLines.forEach(l => this.group.add(l));
+        this.group.add(this.head);
+        this.group.add(this.tail);
+        this.scene.add(this.group);
     }
 
     createParticles() {
@@ -89,32 +96,28 @@ export class FerretParticleSystem {
     }
 
     createVisuals() {
-        // Create line geometry for body
-        const bodyPoints = this.particles.map(p => p.position);
+        // Create line geometry for body (geometry uses local positions relative to particles)
+        const bodyPoints = this.particles.map(p => p.position.clone());
         this.bodyGeometry = new THREE.BufferGeometry().setFromPoints(bodyPoints);
         this.bodyLine = new THREE.Line(this.bodyGeometry, this.bodyMaterial);
-        this.scene.add(this.bodyLine);
-
+ 
         // Create leg lines
         this.legLines = [];
         this.legs.forEach(() => {
             const legGeometry = new THREE.BufferGeometry();
             const legLine = new THREE.Line(legGeometry, this.legMaterial);
             this.legLines.push(legLine);
-            this.scene.add(legLine);
         });
-
+ 
         // Add head circle
         const headGeometry = new THREE.CircleGeometry(0.2, 8);
         const headMaterial = new THREE.MeshBasicMaterial({ color: 0x8B4513 });
         this.head = new THREE.Mesh(headGeometry, headMaterial);
-        this.scene.add(this.head);
-
-        // Add tail
+        // tail
         const tailGeometry = new THREE.BufferGeometry();
         this.tailMaterial = new THREE.LineBasicMaterial({ color: 0x654321, linewidth: 3 });
         this.tail = new THREE.Line(tailGeometry, this.tailMaterial);
-        this.scene.add(this.tail);
+        // visuals will be added into this.group by init()
     }
 
     updatePhysics(deltaTime) {
@@ -262,6 +265,10 @@ export class FerretParticleSystem {
 
             this.tail.geometry.setFromPoints([tailStart, tailEnd]);
             this.tail.geometry.attributes.position.needsUpdate = true;
+        }
+        // ensure head follows first particle (head is in group so use local coordinates)
+        if (this.particles.length > 0) {
+            this.head.position.copy(this.particles[0].position);
         }
     }
 

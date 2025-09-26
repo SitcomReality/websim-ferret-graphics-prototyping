@@ -83,17 +83,21 @@ export class FerretGraphicsPrototyper {
     }
 
     createGround() {
-        const material = new THREE.LineBasicMaterial({ color: 0x888888 });
-        const geometry = new THREE.BufferGeometry().setFromPoints([
-            new THREE.Vector3(-100, this.groundY, 0), new THREE.Vector3(100, this.groundY, 0)
-        ]);
-        this.groundLine = new THREE.Line(geometry, material);
-        this.scene.add(this.groundLine);
+        // create a repeating textured ground plane that can scroll
+        const loader = new THREE.TextureLoader();
+        const tex = loader.load('asset_ground_tile.png');
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(40, 1);
+        const geo = new THREE.PlaneGeometry(200, 1);
+        const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: false });
+        this.groundMesh = new THREE.Mesh(geo, mat);
+        this.groundMesh.position.set(0, this.groundY - 0.5, 0);
+        this.scene.add(this.groundMesh);
     }
 
     updateGround() {
-        if (!this.groundLine) return;
-        this.groundLine.visible = !!this.config.showGround;
+        if (!this.groundMesh) return;
+        this.groundMesh.visible = !!this.config.showGround;
     }
 
     loadFerretSprite() {
@@ -111,10 +115,8 @@ export class FerretGraphicsPrototyper {
 
     recreateFerret() {
         if (this.ferret) {
-            this.scene.remove(this.ferret.bodyLine);
-            this.ferret.legLines.forEach(line => this.scene.remove(line));
-            this.scene.remove(this.ferret.head);
-            this.scene.remove(this.ferret.tail);
+            // remove the whole ferret group
+            this.scene.remove(this.ferret.group);
         }
         this.loadFerretSprite();
     }
@@ -141,16 +143,15 @@ export class FerretGraphicsPrototyper {
             this.ferret.updatePhysics(delta);
             this.ferret.updateVisuals();
             
-            // Camera follow
-            this.camera.position.x = this.ferret.particles[0].position.x;
-            const aspect = (window.innerWidth - 320) / (window.innerHeight - 24);
-            const frustumSize = 10;
-            this.camera.left = this.camera.position.x - frustumSize * aspect / 2;
-            this.camera.right = this.camera.position.x + frustumSize * aspect / 2;
-            this.camera.updateProjectionMatrix();
-
-            // Move ground line with camera
-            this.groundLine.position.x = this.camera.position.x;
+            // Lock camera and move the world: offset the ferret group so the ferret's first particle stays near camera center
+            const centerX = 0; // camera-centered world X
+            const headX = this.ferret.particles[0].position.x;
+            this.ferret.group.position.x = centerX - headX;
+            
+            // scroll ground texture to match world offset
+            if (this.groundMesh && this.groundMesh.material && this.groundMesh.material.map) {
+                this.groundMesh.material.map.offset.x = -headX * 0.05;
+            }
         }
 
         if (this.renderer) {

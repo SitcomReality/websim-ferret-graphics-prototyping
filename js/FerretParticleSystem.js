@@ -1,18 +1,20 @@
 import * as THREE from 'three';
 
 export class FerretParticleSystem {
-    constructor(scene) {
+    constructor(scene, opts = {}) {
         this.scene = scene;
         this.particles = [];
         this.constraints = [];
         this.legs = [];
         this.bodySegments = 4;
-        this.segmentDistance = 0.8;
-        this.legLength = 0.6;
+        this.segmentDistance = opts.segmentDistance ?? 0.8;
+        this.legLength = opts.legLength ?? 0.6;
         this.boundCycle = 0;
-        this.boundSpeed = 2.0;
-        this.flexibility = 0.1;
+        this.boundSpeed = opts.boundSpeed ?? 2.0;
+        this.flexibility = opts.flexibility ?? 0.1;
         this.damping = 0.95;
+        this.forwardSpeed = this.boundSpeed * 1.2;
+        this.groundY = 0;
 
         this.bodyMaterial = new THREE.LineBasicMaterial({ 
             color: 0x8B4513, 
@@ -41,7 +43,7 @@ export class FerretParticleSystem {
                 position: new THREE.Vector3(i * this.segmentDistance, 0, 0),
                 oldPosition: new THREE.Vector3(i * this.segmentDistance, 0, 0),
                 velocity: new THREE.Vector3(0, 0, 0),
-                pinned: i === 0 // Pin the head
+                pinned: false
             };
             this.particles.push(particle);
         }
@@ -67,17 +69,21 @@ export class FerretParticleSystem {
         this.legs = [
             {
                 bodyIndex: frontLegIndex,
-                foot: new THREE.Vector3(0.5, -this.legLength, 0),
-                targetFoot: new THREE.Vector3(0.5, -this.legLength, 0),
+                foot: new THREE.Vector3(0.5, this.groundY, 0),
+                targetFoot: new THREE.Vector3(0.5, this.groundY, 0),
                 knee: new THREE.Vector3(0.3, -this.legLength * 0.5, 0),
-                cycle: 0
+                cycle: 0,
+                planted: true,
+                stepT: 0
             },
             {
                 bodyIndex: backLegIndex,
-                foot: new THREE.Vector3(2.5, -this.legLength, 0),
-                targetFoot: new THREE.Vector3(2.5, -this.legLength, 0),
+                foot: new THREE.Vector3(2.5, this.groundY, 0),
+                targetFoot: new THREE.Vector3(2.5, this.groundY, 0),
                 knee: new THREE.Vector3(2.3, -this.legLength * 0.5, 0),
-                cycle: Math.PI // Offset for alternating gait
+                cycle: Math.PI,
+                planted: true,
+                stepT: 0
             }
         ];
     }
@@ -114,6 +120,9 @@ export class FerretParticleSystem {
     updatePhysics(deltaTime) {
         // Update bounding cycle
         this.boundCycle += deltaTime * this.boundSpeed;
+        const stepDuration = 0.18;
+        const stepForward = this.segmentDistance * 1.2;
+        const stepTriggerBack = this.segmentDistance * 0.6;
 
         // Apply gravity and forces
         this.particles.forEach((particle, index) => {
@@ -129,15 +138,30 @@ export class FerretParticleSystem {
             }
         });
 
-        // Update leg targets for bounding gait
-        this.legs.forEach((leg, legIndex) => {
-            leg.cycle += deltaTime * this.boundSpeed;
-            const boundPhase = Math.sin(leg.cycle);
+        // Propel forward
+        this.particles.forEach(p => { p.position.x += this.forwardSpeed * deltaTime; });
 
-            // Create bounding motion - legs extend forward/back during flight
-            const baseX = this.particles[leg.bodyIndex].position.x;
-            leg.targetFoot.x = baseX + boundPhase * 0.4;
-            leg.targetFoot.y = -this.legLength + Math.max(0, boundPhase) * 0.3;
+        // Leg stepping with ground contact
+        this.legs.forEach((leg, idx) => {
+            const bodyPos = this.particles[leg.bodyIndex].position;
+            if (leg.planted) {
+                // keep foot on ground
+                leg.foot.y = this.groundY;
+                // trigger step when body passes foot by threshold
+                if ((bodyPos.x - leg.foot.x) > stepTriggerBack) {
+                    leg.planted = false; leg.stepT = 0;
+                    leg.swingStartX = leg.foot.x;
+                    leg.swingEndX = bodyPos.x + stepForward;
+                }
+            } else {
+                leg.stepT = Math.min(1, leg.stepT + deltaTime / stepDuration);
+                const t = leg.stepT;
+                const x = THREE.MathUtils.lerp(leg.swingStartX, leg.swingEndX, t);
+                const arc = Math.sin(Math.PI * t) * (this.legLength * 0.6);
+                leg.foot.set(x, this.groundY + arc, 0);
+                if (leg.stepT >= 1) { leg.planted = true; leg.foot.y = this.groundY; }
+            }
+            leg.targetFoot.copy(leg.foot);
         });
 
         // Apply constraints multiple times for stability
@@ -157,6 +181,9 @@ export class FerretParticleSystem {
                     particle.position.y += boundOffset * (1 - index / this.particles.length);
                 }
             });
+            // Prevent body from sinking below a small clearance
+            const minBodyY = this.legLength * 0.2;
+            this.particles.forEach(p => { if (p.position.y < minBodyY) p.position.y = minBodyY; });
         }
     }
 

@@ -46,8 +46,9 @@ export class FerretGraphicsPrototyper {
         this.setupRenderer();
         this.uiManager = new UIManager(this);
         this.configManager = new ConfigManager(this);
+        this.createGround();
+        this.updateGround();
         this.animate();
-
         this.loadFerretSprite();
     }
 
@@ -79,18 +80,34 @@ export class FerretGraphicsPrototyper {
         this.renderer.setPixelRatio(window.devicePixelRatio);
     }
 
+    createGround() {
+        const material = new THREE.LineBasicMaterial({ color: 0x888888 });
+        const geometry = new THREE.BufferGeometry().setFromPoints([
+            new THREE.Vector3(-100, 0, 0), new THREE.Vector3(100, 0, 0)
+        ]);
+        this.groundLine = new THREE.Line(geometry, material);
+        this.scene.add(this.groundLine);
+    }
+
+    updateGround() {
+        if (!this.groundLine) return;
+        this.groundLine.visible = !!this.config.showGround;
+    }
+
     loadFerretSprite() {
         this.setStatus('Creating particle-based ferret...');
-        this.ferret = new FerretParticleSystem(this.scene);
-        this.ferret.boundSpeed = this.config.boundSpeed;
-        this.ferret.flexibility = this.config.flexibility;
+        this.ferret = new FerretParticleSystem(this.scene, {
+            segmentDistance: this.config.segmentDistance,
+            legLength: this.config.legLength,
+            boundSpeed: this.config.boundSpeed,
+            flexibility: this.config.flexibility
+        });
         this.setStatus('Ferret created');
         this.updateDebugInfo();
     }
 
     recreateFerret() {
         if (this.ferret) {
-            // Remove old ferret
             this.scene.remove(this.ferret.bodyLine);
             this.ferret.legLines.forEach(line => this.scene.remove(line));
             this.scene.remove(this.ferret.head);

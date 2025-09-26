@@ -60,6 +60,11 @@ export class UIManager {
             this.app.updateGrid();
         });
         
+        document.getElementById('ground-toggle').addEventListener('change', (e) => {
+            this.app.config.showGround = e.target.checked;
+            this.app.updateGround();
+        });
+        
         // Particle system controls
         document.getElementById('bound-speed').addEventListener('input', (e) => {
             this.app.config.boundSpeed = parseFloat(e.target.value);
@@ -128,4 +133,3 @@ export class UIManager {
         }
     }
 }
-

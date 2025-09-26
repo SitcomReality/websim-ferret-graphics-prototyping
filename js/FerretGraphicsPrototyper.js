@@ -38,6 +38,8 @@ export class FerretGraphicsPrototyper {
             legLength: 0.6
         };
 
+        this.groundY = -2.5;
+
         this.init();
     }
 
@@ -83,7 +85,7 @@ export class FerretGraphicsPrototyper {
     createGround() {
         const material = new THREE.LineBasicMaterial({ color: 0x888888 });
         const geometry = new THREE.BufferGeometry().setFromPoints([
-            new THREE.Vector3(-100, 0, 0), new THREE.Vector3(100, 0, 0)
+            new THREE.Vector3(-100, this.groundY, 0), new THREE.Vector3(100, this.groundY, 0)
         ]);
         this.groundLine = new THREE.Line(geometry, material);
         this.scene.add(this.groundLine);
@@ -100,7 +102,8 @@ export class FerretGraphicsPrototyper {
             segmentDistance: this.config.segmentDistance,
             legLength: this.config.legLength,
             boundSpeed: this.config.boundSpeed,
-            flexibility: this.config.flexibility
+            flexibility: this.config.flexibility,
+            groundY: this.groundY
         });
         this.setStatus('Ferret created');
         this.updateDebugInfo();

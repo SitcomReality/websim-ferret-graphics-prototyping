@@ -14,7 +14,7 @@ export class FerretParticleSystem {
         this.flexibility = opts.flexibility ?? 0.1;
         this.damping = 0.95;
         this.forwardSpeed = 0; // disable auto forward movement
-        this.groundY = 0;
+        this.groundY = opts.groundY ?? 0;
 
         this.bodyMaterial = new THREE.LineBasicMaterial({ 
             color: 0x8B4513, 
@@ -39,9 +39,10 @@ export class FerretParticleSystem {
     createParticles() {
         // Create body particles (invisible nodes)
         for (let i = 0; i < this.bodySegments; i++) {
+            const baseY = this.groundY + this.legLength * 0.25;
             const particle = {
-                position: new THREE.Vector3(i * this.segmentDistance, 0, 0),
-                oldPosition: new THREE.Vector3(i * this.segmentDistance, 0, 0),
+                position: new THREE.Vector3(i * this.segmentDistance, baseY, 0),
+                oldPosition: new THREE.Vector3(i * this.segmentDistance, baseY, 0),
                 velocity: new THREE.Vector3(0, 0, 0),
                 pinned: false
             };
@@ -157,7 +158,7 @@ export class FerretParticleSystem {
                 leg.stepT = Math.min(1, leg.stepT + deltaTime / stepDuration);
                 const t = leg.stepT;
                 const x = THREE.MathUtils.lerp(leg.swingStartX, leg.swingEndX, t);
-                const arc = Math.sin(Math.PI * t) * (this.legLength * 0.6);
+                const arc = Math.sin(Math.PI * t) * (this.legLength * 0.3);
                 leg.foot.set(x, this.groundY + arc, 0);
                 if (leg.stepT >= 1) { leg.planted = true; leg.foot.y = this.groundY; }
             }
@@ -175,14 +176,14 @@ export class FerretParticleSystem {
             this.head.position.copy(this.particles[0].position);
 
             // Add subtle bounding motion to whole body
-            const boundOffset = Math.sin(this.boundCycle) * 0.1;
+            const boundOffset = Math.sin(this.boundCycle) * 0.04;
             this.particles.forEach((particle, index) => {
                 if (!particle.pinned) {
                     particle.position.y += boundOffset * (1 - index / this.particles.length);
                 }
             });
             // Prevent body from sinking below a small clearance
-            const minBodyY = this.legLength * 0.2;
+            const minBodyY = this.groundY + this.legLength * 0.2;
             this.particles.forEach(p => { if (p.position.y < minBodyY) p.position.y = minBodyY; });
         }
     }

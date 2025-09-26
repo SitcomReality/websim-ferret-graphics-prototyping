@@ -13,7 +13,7 @@ export class FerretParticleSystem {
         this.boundSpeed = opts.boundSpeed ?? 2.0;
         this.flexibility = opts.flexibility ?? 0.1;
         this.damping = 0.95;
-        this.forwardSpeed = this.boundSpeed * 1.2;
+        this.forwardSpeed = 0; // disable auto forward movement
         this.groundY = 0;
 
         this.bodyMaterial = new THREE.LineBasicMaterial({ 
@@ -139,7 +139,7 @@ export class FerretParticleSystem {
         });
 
         // Propel forward
-        this.particles.forEach(p => { p.position.x += this.forwardSpeed * deltaTime; });
+        // disabled forward propulsion to keep ferret in view
 
         // Leg stepping with ground contact
         this.legs.forEach((leg, idx) => {

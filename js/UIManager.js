@@ -50,15 +50,15 @@ export class UIManager {
             this.app.ferret.setOpacity(this.app.config.opacity);
         });
         
-        document.getElementById('bg-color').addEventListener('change', (e) => {
-            this.app.config.backgroundColor = e.target.value;
-            this.app.scene.background = new THREE.Color(this.app.config.backgroundColor);
-        });
+        // document.getElementById('bg-color').addEventListener('change', (e) => {
+        //     this.app.config.backgroundColor = e.target.value;
+        //     this.app.scene.background = new THREE.Color(this.app.config.backgroundColor);
+        // });
         
-        document.getElementById('grid-toggle').addEventListener('change', (e) => {
-            this.app.config.showGrid = e.target.checked;
-            this.app.updateGrid();
-        });
+        // document.getElementById('grid-toggle').addEventListener('change', (e) => {
+        //     this.app.config.showGrid = e.target.checked;
+        //     this.app.updateGrid();
+        // });
         
         document.getElementById('ground-toggle').addEventListener('change', (e) => {
             this.app.config.showGround = e.target.checked;

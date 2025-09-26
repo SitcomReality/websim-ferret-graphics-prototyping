@@ -49,10 +49,6 @@ export class ConfigManager {
         document.getElementById('scale-value').textContent = this.app.config.scale + 'x';
         document.getElementById('opacity-slider').value = this.app.config.opacity;
         document.getElementById('opacity-value').textContent = this.app.config.opacity;
-        document.getElementById('bg-color').value = this.app.config.backgroundColor;
-        document.getElementById('grid-toggle').checked = this.app.config.showGrid;
-        document.getElementById('bound-speed').value = this.app.config.boundSpeed;
-        document.getElementById('bound-speed-value').textContent = this.app.config.boundSpeed;
         document.getElementById('flexibility').value = this.app.config.flexibility;
         document.getElementById('flexibility-value').textContent = this.app.config.flexibility;
         document.getElementById('segment-distance').value = this.app.config.segmentDistance;

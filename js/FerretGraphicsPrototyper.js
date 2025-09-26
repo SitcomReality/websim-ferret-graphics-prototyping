@@ -141,8 +141,7 @@ export class FerretGraphicsPrototyper {
 
         if (this.ferret) {
             this.ferret.updatePhysics(delta);
-            this.ferret.updateVisuals();
-            
+
             // Lock camera and move the world: offset the ferret group so the ferret's first particle stays near camera center
             const centerX = 0; // camera-centered world X
             const headX = this.ferret.particles[0].position.x;
@@ -152,6 +151,9 @@ export class FerretGraphicsPrototyper {
             if (this.groundMesh && this.groundMesh.material && this.groundMesh.material.map) {
                 this.groundMesh.material.map.offset.x = -headX * 0.05;
             }
+
+            // Update visuals after the group/world offset has been applied
+            this.ferret.updateVisuals();
         }
 
         if (this.renderer) {

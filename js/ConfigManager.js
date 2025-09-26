@@ -40,9 +40,9 @@ export class ConfigManager {
         this.app.config = { ...this.app.config, ...config };
 
         // Update UI elements
-        document.getElementById('animation-select').value = this.app.config.animation;
-        document.getElementById('animation-speed').value = this.app.config.animationSpeed;
-        document.getElementById('speed-value').textContent = this.app.config.animationSpeed + 'x';
+        document.getElementById('forward-speed').value = this.app.config.forwardSpeed;
+        document.getElementById('forward-speed-value').textContent = this.app.config.forwardSpeed;
+        
         document.getElementById('wireframe-toggle').checked = this.app.config.showHitboxes;
         document.getElementById('flip-toggle').checked = this.app.config.flipHorizontal;
         document.getElementById('scale-slider').value = this.app.config.scale;
@@ -61,10 +61,11 @@ export class ConfigManager {
         this.app.ferret.setFlip(this.app.config.flipHorizontal);
         this.app.ferret.setScale(this.app.config.scale);
         this.app.ferret.setOpacity(this.app.config.opacity);
-        this.app.scene.background = new THREE.Color(this.app.config.backgroundColor);
-        this.app.updateGrid();
-        this.app.ferret.boundSpeed = this.app.config.boundSpeed;
+        // this.app.scene.background = new THREE.Color(this.app.config.backgroundColor); // This will be handled by recreation
+        // this.app.updateGrid();
+        this.app.ferret.forwardSpeed = this.app.config.forwardSpeed;
         this.app.ferret.flexibility = this.app.config.flexibility;
+        this.app.recreateFerret();
     }
 
     resetAll() {
@@ -80,7 +81,7 @@ export class ConfigManager {
                 opacity: 1.0,
                 backgroundColor: '#222222',
                 showGrid: true,
-                boundSpeed: 2.0,
+                forwardSpeed: 2.0,
                 flexibility: 0.1,
                 segmentDistance: 0.8,
                 legLength: 0.6

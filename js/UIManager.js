@@ -5,28 +5,12 @@ export class UIManager {
     }
     
     setupEventListeners() {
-        // Animation controls
-        document.getElementById('animation-select').addEventListener('change', (e) => {
-            this.app.config.animation = e.target.value;
-            this.app.playAnimation(e.target.value);
-        });
-        
-        document.getElementById('animation-speed').addEventListener('input', (e) => {
-            this.app.config.animationSpeed = parseFloat(e.target.value);
-            document.getElementById('speed-value').textContent = e.target.value + 'x';
-            if (this.app.currentAction) {
-                this.app.currentAction.setEffectiveTimeScale(this.app.config.animationSpeed);
-            }
-        });
-        
-        document.getElementById('play-pause').addEventListener('click', () => {
-            this.togglePlayPause();
-        });
-        
-        document.getElementById('reset-animation').addEventListener('click', () => {
-            this.app.resetAnimation();
-        });
-        
+        // Remove animation controls as they are not needed for a single run animation.
+        const animationControls = document.getElementById('animation-controls');
+        if(animationControls) {
+            animationControls.remove();
+        }
+
         // 2D-specific controls
         document.getElementById('wireframe-toggle').addEventListener('change', (e) => {
             this.app.config.showHitboxes = e.target.checked;
@@ -66,10 +50,10 @@ export class UIManager {
         });
         
         // Particle system controls
-        document.getElementById('bound-speed').addEventListener('input', (e) => {
-            this.app.config.boundSpeed = parseFloat(e.target.value);
-            document.getElementById('bound-speed-value').textContent = e.target.value;
-            if (this.app.ferret) this.app.ferret.boundSpeed = this.app.config.boundSpeed;
+        document.getElementById('forward-speed').addEventListener('input', (e) => {
+            this.app.config.forwardSpeed = parseFloat(e.target.value);
+            document.getElementById('forward-speed-value').textContent = e.target.value;
+            if (this.app.ferret) this.app.ferret.forwardSpeed = this.app.config.forwardSpeed;
         });
         
         document.getElementById('flexibility').addEventListener('input', (e) => {

@@ -10,10 +10,9 @@ export class FerretParticleSystem {
         this.segmentDistance = opts.segmentDistance ?? 0.8;
         this.legLength = opts.legLength ?? 0.6;
         this.boundCycle = 0;
-        this.boundSpeed = opts.boundSpeed ?? 2.0;
+        this.forwardSpeed = opts.forwardSpeed ?? 2.0;
         this.flexibility = opts.flexibility ?? 0.1;
         this.damping = 0.95;
-        this.forwardSpeed = 0; // disable auto forward movement
         this.groundY = opts.groundY ?? 0;
 
         this.bodyMaterial = new THREE.LineBasicMaterial({ 
@@ -120,10 +119,7 @@ export class FerretParticleSystem {
 
     updatePhysics(deltaTime) {
         // Update bounding cycle
-        this.boundCycle += deltaTime * this.boundSpeed;
-        const stepDuration = 0.18;
-        const stepForward = this.segmentDistance * 1.2;
-        const stepTriggerBack = this.segmentDistance * 0.6;
+        this.boundCycle += deltaTime * this.forwardSpeed;
 
         // Apply gravity and forces
         this.particles.forEach((particle, index) => {
@@ -140,9 +136,13 @@ export class FerretParticleSystem {
         });
 
         // Propel forward
-        // disabled forward propulsion to keep ferret in view
+        const forwardForce = this.forwardSpeed * deltaTime * 0.2;
+        this.particles[0].position.x += forwardForce;
 
         // Leg stepping with ground contact
+        const stepDuration = 0.18;
+        const stepForward = this.segmentDistance * 1.2;
+        const stepTriggerBack = this.segmentDistance * 0.6;
         this.legs.forEach((leg, idx) => {
             const bodyPos = this.particles[leg.bodyIndex].position;
             if (leg.planted) {
@@ -155,7 +155,7 @@ export class FerretParticleSystem {
                     leg.swingEndX = bodyPos.x + stepForward;
                 }
             } else {
-                leg.stepT = Math.min(1, leg.stepT + deltaTime / stepDuration);
+                leg.stepT = Math.min(1, leg.stepT + deltaTime / (stepDuration / (this.forwardSpeed / 2.0)));
                 const t = leg.stepT;
                 const x = THREE.MathUtils.lerp(leg.swingStartX, leg.swingEndX, t);
                 const arc = Math.sin(Math.PI * t) * (this.legLength * 0.3);
@@ -175,8 +175,16 @@ export class FerretParticleSystem {
         if (this.particles.length > 0) {
             this.head.position.copy(this.particles[0].position);
 
-            // Add subtle bounding motion to whole body
-            const boundOffset = Math.sin(this.boundCycle) * 0.04;
+            // Add subtle bounding motion to whole body based on leg state
+            let avgStepT = 0;
+            this.legs.forEach(leg => {
+                if (!leg.planted) {
+                    avgStepT += Math.sin(leg.stepT * Math.PI);
+                }
+            });
+            avgStepT /= this.legs.length;
+
+            const boundOffset = avgStepT * 0.15; // Vertical motion based on stepping arc
             this.particles.forEach((particle, index) => {
                 if (!particle.pinned) {
                     particle.position.y += boundOffset * (1 - index / this.particles.length);

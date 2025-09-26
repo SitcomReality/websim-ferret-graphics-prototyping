@@ -32,7 +32,7 @@ export class FerretGraphicsPrototyper {
             opacity: 1.0,
             backgroundColor: '#222222',
             showGrid: true,
-            boundSpeed: 2.0,
+            forwardSpeed: 2.0,
             flexibility: 0.1,
             segmentDistance: 0.8,
             legLength: 0.6
@@ -101,7 +101,7 @@ export class FerretGraphicsPrototyper {
         this.ferret = new FerretParticleSystem(this.scene, {
             segmentDistance: this.config.segmentDistance,
             legLength: this.config.legLength,
-            boundSpeed: this.config.boundSpeed,
+            forwardSpeed: this.config.forwardSpeed,
             flexibility: this.config.flexibility,
             groundY: this.groundY
         });
@@ -140,6 +140,17 @@ export class FerretGraphicsPrototyper {
         if (this.ferret) {
             this.ferret.updatePhysics(delta);
             this.ferret.updateVisuals();
+            
+            // Camera follow
+            this.camera.position.x = this.ferret.particles[0].position.x;
+            const aspect = (window.innerWidth - 320) / (window.innerHeight - 24);
+            const frustumSize = 10;
+            this.camera.left = this.camera.position.x - frustumSize * aspect / 2;
+            this.camera.right = this.camera.position.x + frustumSize * aspect / 2;
+            this.camera.updateProjectionMatrix();
+
+            // Move ground line with camera
+            this.groundLine.position.x = this.camera.position.x;
         }
 
         if (this.renderer) {

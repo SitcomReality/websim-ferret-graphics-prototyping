@@ -8,34 +8,29 @@ class FerretGraphicsPrototyper {
         this.scene = null;
         this.camera = null;
         this.renderer = null;
-        this.controls = null;
         this.ferret = null;
-        this.skeletonHelper = null;
         this.ground = null;
-        this.lights = {};
         
-        this.animationMixer = null;
-        this.currentAction = null;
+        this.animationFrame = 0;
         this.clock = new THREE.Clock();
         
         this.debugInfo = {
-            triangles: 0,
-            drawCalls: 0,
-            textures: 0,
-            animationFrame: 0
+            spriteCount: 0,
+            currentFrame: 0,
+            animationName: 'idle'
         };
         
         this.config = {
             animation: 'idle',
             animationSpeed: 1.0,
-            cameraPreset: 'free',
-            cameraDistance: 5,
-            wireframe: false,
-            showSkeleton: false,
+            cameraPreset: 'side',
+            showHitboxes: false,
             showGround: true,
-            shadowsEnabled: true,
-            lightIntensity: 1.0,
-            lightColor: '#ffffff'
+            flipHorizontal: false,
+            scale: 1.0,
+            opacity: 1.0,
+            backgroundColor: '#222222',
+            showGrid: true
         };
         
         this.init();
@@ -43,31 +38,29 @@ class FerretGraphicsPrototyper {
     
     init() {
         this.setupScene();
-        this.setupCamera();
-        this.setupRenderer();
-        this.setupControls();
-        this.setupLights();
-        this.setupGround();
         this.setupEventListeners();
         this.animate();
         
-        this.loadFerretModel();
+        this.loadFerretSprite();
     }
     
     setupScene() {
+        // 2D Canvas setup
         this.scene = new THREE.Scene();
-        this.scene.background = new THREE.Color(0x222222);
-        this.scene.fog = new THREE.Fog(0x222222, 10, 50);
-    }
-    
-    setupCamera() {
-        this.camera = new THREE.PerspectiveCamera(
-            75,
-            window.innerWidth / window.innerHeight,
+        this.scene.background = new THREE.Color(this.config.backgroundColor);
+        
+        // Orthographic camera for 2D
+        const aspect = window.innerWidth / window.innerHeight;
+        const frustumSize = 10;
+        this.camera = new THREE.OrthographicCamera(
+            frustumSize * aspect / -2,
+            frustumSize * aspect / 2,
+            frustumSize / 2,
+            frustumSize / -2,
             0.1,
             1000
         );
-        this.camera.position.set(0, 2, 5);
+        this.camera.position.z = 10;
     }
     
     setupRenderer() {
@@ -77,69 +70,9 @@ class FerretGraphicsPrototyper {
         });
         this.renderer.setSize(window.innerWidth, window.innerHeight);
         this.renderer.setPixelRatio(window.devicePixelRatio);
-        this.renderer.shadowMap.enabled = true;
-        this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-        this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-        this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        this.renderer.toneMappingExposure = 1;
-    }
-    
-    setupControls() {
-        this.controls = new OrbitControls(this.camera, this.renderer.domElement);
-        this.controls.enableDamping = true;
-        this.controls.dampingFactor = 0.05;
-        this.controls.minDistance = 1;
-        this.controls.maxDistance = 50;
-        this.controls.maxPolarAngle = Math.PI / 2;
-    }
-    
-    setupLights() {
-        // Ambient light
-        this.lights.ambient = new THREE.AmbientLight(0xffffff, 0.3);
-        this.scene.add(this.lights.ambient);
-        
-        // Main directional light
-        this.lights.main = new THREE.DirectionalLight(0xffffff, 1);
-        this.lights.main.position.set(5, 10, 5);
-        this.lights.main.castShadow = true;
-        this.lights.main.shadow.camera.near = 0.1;
-        this.lights.main.shadow.camera.far = 50;
-        this.lights.main.shadow.camera.left = -10;
-        this.lights.main.shadow.camera.right = 10;
-        this.lights.main.shadow.camera.top = 10;
-        this.lights.main.shadow.camera.bottom = -10;
-        this.lights.main.shadow.mapSize.width = 2048;
-        this.lights.main.shadow.mapSize.height = 2048;
-        this.scene.add(this.lights.main);
-        
-        // Fill light
-        this.lights.fill = new THREE.DirectionalLight(0x4444ff, 0.3);
-        this.lights.fill.position.set(-5, 5, -5);
-        this.scene.add(this.lights.fill);
-        
-        // Rim light
-        this.lights.rim = new THREE.DirectionalLight(0xff4444, 0.2);
-        this.lights.rim.position.set(0, 5, -10);
-        this.scene.add(this.lights.rim);
-    }
-    
-    setupGround() {
-        const groundGeometry = new THREE.PlaneGeometry(50, 50);
-        const groundMaterial = new THREE.MeshStandardMaterial({
-            color: 0x404040,
-            roughness: 0.8,
-            metalness: 0.2
-        });
-        
-        this.ground = new THREE.Mesh(groundGeometry, groundMaterial);
-        this.ground.rotation.x = -Math.PI / 2;
-        this.ground.receiveShadow = true;
-        this.scene.add(this.ground);
     }
     
     setupEventListeners() {
-        window.addEventListener('resize', () => this.onWindowResize());
-        
         // Animation controls
         document.getElementById('animation-select').addEventListener('change', (e) => {
             this.config.animation = e.target.value;
@@ -162,48 +95,39 @@ class FerretGraphicsPrototyper {
             this.resetAnimation();
         });
         
-        // Camera controls
-        document.getElementById('camera-preset').addEventListener('change', (e) => {
-            this.setCameraPreset(e.target.value);
-        });
+        // Remove lighting controls, camera distance, shadows, etc.
+        // Add new 2D-specific controls:
         
-        document.getElementById('camera-distance').addEventListener('input', (e) => {
-            this.config.cameraDistance = parseFloat(e.target.value);
-            document.getElementById('distance-value').textContent = e.target.value;
-            this.updateCameraDistance();
-        });
-        
-        // Rendering options
         document.getElementById('wireframe-toggle').addEventListener('change', (e) => {
-            this.config.wireframe = e.target.checked;
-            this.updateWireframe();
+            this.config.showHitboxes = e.target.checked;
+            this.updateHitboxes();
         });
         
-        document.getElementById('skeleton-toggle').addEventListener('change', (e) => {
-            this.config.showSkeleton = e.target.checked;
-            this.toggleSkeleton();
+        document.getElementById('flip-toggle').addEventListener('change', (e) => {
+            this.config.flipHorizontal = e.target.checked;
+            this.ferret.scale.x = this.config.flipHorizontal ? -1 : 1;
         });
         
-        document.getElementById('ground-toggle').addEventListener('change', (e) => {
-            this.config.showGround = e.target.checked;
-            this.ground.visible = this.config.showGround;
+        document.getElementById('scale-slider').addEventListener('input', (e) => {
+            this.config.scale = parseFloat(e.target.value);
+            document.getElementById('scale-value').textContent = e.target.value + 'x';
+            this.ferret.scale.setScalar(this.config.scale);
         });
         
-        document.getElementById('shadows-toggle').addEventListener('change', (e) => {
-            this.config.shadowsEnabled = e.target.checked;
-            this.renderer.shadowMap.enabled = this.config.shadowsEnabled;
+        document.getElementById('opacity-slider').addEventListener('input', (e) => {
+            this.config.opacity = parseFloat(e.target.value);
+            document.getElementById('opacity-value').textContent = e.target.value;
+            this.ferret.material.opacity = this.config.opacity;
         });
         
-        // Lighting controls
-        document.getElementById('light-intensity').addEventListener('input', (e) => {
-            this.config.lightIntensity = parseFloat(e.target.value);
-            document.getElementById('intensity-value').textContent = e.target.value;
-            this.lights.main.intensity = this.config.lightIntensity;
+        document.getElementById('bg-color').addEventListener('change', (e) => {
+            this.config.backgroundColor = e.target.value;
+            this.scene.background = new THREE.Color(this.config.backgroundColor);
         });
         
-        document.getElementById('light-color').addEventListener('change', (e) => {
-            this.config.lightColor = e.target.value;
-            this.lights.main.color.set(e.target.value);
+        document.getElementById('grid-toggle').addEventListener('change', (e) => {
+            this.config.showGrid = e.target.checked;
+            this.updateGrid();
         });
         
         // Panel toggle
@@ -225,18 +149,30 @@ class FerretGraphicsPrototyper {
         });
     }
     
-    loadFerretModel() {
-        this.setStatus('Loading ferret model...');
-        // This will be replaced with actual model loading
-        // For now, create a placeholder
-        const geometry = new THREE.BoxGeometry(1, 1, 1);
-        const material = new THREE.MeshStandardMaterial({ color: 0x00ff00 });
-        this.ferret = new THREE.Mesh(geometry, material);
-        this.ferret.position.y = 0.5;
-        this.ferret.castShadow = true;
+    loadFerretSprite() {
+        this.setStatus('Loading ferret sprite...');
+        // Create placeholder 2D sprite
+        const canvas = document.createElement('canvas');
+        canvas.width = 64;
+        canvas.height = 64;
+        const ctx = canvas.getContext('2d');
+        
+        // Draw simple ferret shape
+        ctx.fillStyle = '#8B4513';
+        ctx.fillRect(16, 24, 32, 16); // body
+        ctx.fillRect(8, 28, 16, 8);  // head
+        ctx.fillRect(40, 28, 12, 4);  // tail
+        
+        const texture = new THREE.CanvasTexture(canvas);
+        const material = new THREE.SpriteMaterial({ 
+            map: texture,
+            transparent: true 
+        });
+        this.ferret = new THREE.Sprite(material);
+        this.ferret.position.y = 0;
         this.scene.add(this.ferret);
         
-        this.setStatus('Model loaded');
+        this.setStatus('Sprite loaded');
         this.updateDebugInfo();
     }
     
@@ -269,52 +205,31 @@ class FerretGraphicsPrototyper {
         }
     }
     
-    setCameraPreset(preset) {
-        this.config.cameraPreset = preset;
-        
-        switch (preset) {
-            case 'front':
-                this.camera.position.set(0, 2, this.config.cameraDistance);
-                break;
-            case 'side':
-                this.camera.position.set(this.config.cameraDistance, 2, 0);
-                break;
-            case 'back':
-                this.camera.position.set(0, 2, -this.config.cameraDistance);
-                break;
-            case 'top':
-                this.camera.position.set(0, this.config.cameraDistance, 0);
-                break;
-            case 'free':
-                // Keep current position for free camera
-                break;
-        }
-        
-        this.camera.lookAt(0, 1, 0);
-        this.controls.update();
-    }
-    
-    updateCameraDistance() {
-        if (this.config.cameraPreset !== 'free') {
-            this.setCameraPreset(this.config.cameraPreset);
+    updateHitboxes() {
+        // Show/hide collision rectangles
+        if (this.config.showHitboxes && !this.hitbox) {
+            const geometry = new THREE.PlaneGeometry(1, 1);
+            const material = new THREE.MeshBasicMaterial({ 
+                color: 0xff0000, 
+                wireframe: true,
+                transparent: true,
+                opacity: 0.3
+            });
+            this.hitbox = new THREE.Mesh(geometry, material);
+            this.ferret.add(this.hitbox);
+        } else if (this.hitbox) {
+            this.hitbox.visible = this.config.showHitboxes;
         }
     }
     
-    updateWireframe() {
-        this.scene.traverse((child) => {
-            if (child.isMesh && child.material) {
-                if (Array.isArray(child.material)) {
-                    child.material.forEach(mat => mat.wireframe = this.config.wireframe);
-                } else {
-                    child.material.wireframe = this.config.wireframe;
-                }
-            }
-        });
-    }
-    
-    toggleSkeleton() {
-        if (this.skeletonHelper) {
-            this.skeletonHelper.visible = this.config.showSkeleton;
+    updateGrid() {
+        if (this.config.showGrid && !this.grid) {
+            const size = 20;
+            const divisions = 20;
+            this.grid = new THREE.GridHelper(size, divisions, 0x444444, 0x222222);
+            this.scene.add(this.grid);
+        } else if (this.grid) {
+            this.grid.visible = this.config.showGrid;
         }
     }
     
@@ -383,12 +298,13 @@ class FerretGraphicsPrototyper {
         document.getElementById('light-color').value = this.config.lightColor;
         
         // Apply changes
-        this.updateWireframe();
-        this.toggleSkeleton();
-        this.ground.visible = this.config.showGround;
-        this.renderer.shadowMap.enabled = this.config.shadowsEnabled;
-        this.lights.main.intensity = this.config.lightIntensity;
-        this.lights.main.color.set(this.config.lightColor);
+        this.updateHitboxes();
+        this.ferret.scale.x = this.config.flipHorizontal ? -1 : 1;
+        this.ferret.scale.setScalar(this.config.scale);
+        this.ferret.material.opacity = this.config.opacity;
+        this.scene.background = new THREE.Color(this.config.backgroundColor);
+        this.grid.visible = this.config.showGrid;
+        this.config.showGrid = this.config.showGrid;
     }
     
     resetAll() {
@@ -396,14 +312,14 @@ class FerretGraphicsPrototyper {
             this.config = {
                 animation: 'idle',
                 animationSpeed: 1.0,
-                cameraPreset: 'free',
-                cameraDistance: 5,
-                wireframe: false,
-                showSkeleton: false,
+                cameraPreset: 'side',
+                showHitboxes: false,
                 showGround: true,
-                shadowsEnabled: true,
-                lightIntensity: 1.0,
-                lightColor: '#ffffff'
+                flipHorizontal: false,
+                scale: 1.0,
+                opacity: 1.0,
+                backgroundColor: '#222222',
+                showGrid: true
             };
             this.applyConfig(this.config);
             this.setStatus('All settings reset');
@@ -412,24 +328,16 @@ class FerretGraphicsPrototyper {
     
     updateDebugInfo() {
         if (this.renderer.info) {
-            this.debugInfo.triangles = this.renderer.info.render.triangles;
-            this.debugInfo.drawCalls = this.renderer.info.render.calls;
-            this.debugInfo.textures = this.renderer.info.memory.textures;
+            this.debugInfo.spriteCount = this.renderer.info.render.sprites;
+            this.debugInfo.currentFrame = this.ferret.position.y;
             
-            document.getElementById('triangle-count').textContent = this.debugInfo.triangles;
-            document.getElementById('draw-calls').textContent = this.debugInfo.drawCalls;
-            document.getElementById('texture-count').textContent = this.debugInfo.textures;
+            document.getElementById('sprite-count').textContent = this.debugInfo.spriteCount;
+            document.getElementById('current-frame').textContent = this.debugInfo.currentFrame;
         }
     }
     
     setStatus(message) {
         document.getElementById('status-text').textContent = message;
-    }
-    
-    onWindowResize() {
-        this.camera.aspect = window.innerWidth / window.innerHeight;
-        this.camera.updateProjectionMatrix();
-        this.renderer.setSize(window.innerWidth, window.innerHeight);
     }
     
     animate() {
@@ -461,4 +369,3 @@ class FerretGraphicsPrototyper {
 
 // Initialize the application
 new FerretGraphicsPrototyper();
-
